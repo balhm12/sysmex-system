@@ -86,6 +86,10 @@ kbd{background:#eee;border-radius:3px;padding:0 4px;font-size:11px}
     <div class="line" id="line"></div>
     <div class="toolbar" style="margin-top:10px">
       <button class="ghost" id="clear">비우기</button>
+      <button class="ghost" id="flip" title="라인 좌우 순서를 뒤집습니다">좌우 반전</button>
+      <button class="ghost" id="xmlbtn" title="ArrayOfSystemCompositionData.xml 로 라인을 자동 구성합니다">장비 구성 XML 불러오기</button>
+      <input type="file" id="xmlfile" accept=".xml,text/xml" hidden>
+      <span class="meta" id="xmlmsg"></span>
     </div>
   </div>
   <div class="card">
@@ -243,6 +247,40 @@ $('#clear').onclick=()=>{line.length=0;renderLine();};
 document.querySelectorAll('.catbtn').forEach(btn=>btn.onclick=()=>{ cat=btn.dataset.cat; line=lines[cat];
   document.querySelectorAll('.catbtn').forEach(x=>x.classList.toggle('on',x===btn));
   $('#lineTitle').textContent=(cat==='xr'?'XR-System':'UF-System')+' 라인 구성'; renderPalette(); renderLine(); });
+// ── 장비 구성 XML(ArrayOfSystemCompositionData.xml) 불러오기 ──
+// 브라우저에서만 읽는다(전송·저장 없음). 모델명(ProductSerialNo 의 '^' 앞)과 Col 만 쓰고 시리얼·PS코드는 쓰지 않는다.
+// Col 이 작은 쪽을 왼쪽으로 가정한다(실제와 반대면 「좌우 반전」).
+const MODEL_MAP={'ST-40':'st4x','ST-41':'st4x','ST-4X':'st4x','BT-40':'bt40','BT-50':'bt50','CV-50':'cv50','CV-55':'cv55','CV-70':'cv70','GR-01':'gr01','SP-50':'sp50','TS-10':'ts10','TA-01':'ta01','TS-01':'ts01','UF-5000':'uf5000','UC-3500':'uc3500','UD-10':'ud10','U-WAM':'uwam'};
+function phModule(name){ // 사진이 아직 없는 모델: 회색 상자로 자리만 잡는다
+  const id='ph:'+name; if(M[id]) return id;
+  const c=document.createElement('canvas'); c.width=264; c.height=603; const x=c.getContext('2d');
+  x.fillStyle='#d9dee5'; x.fillRect(0,0,264,603); x.strokeStyle='#8a94a3'; x.lineWidth=4; x.strokeRect(10,10,244,583);
+  x.fillStyle='#374151'; x.textAlign='center'; x.font='bold 40px sans-serif'; x.fillText(name,132,300); x.font='24px sans-serif'; x.fillText('사진 필요',132,345);
+  const url=c.toDataURL('image/png');
+  M[id]={id,name,w:264,h:603,s:1,cabL:8,cabR:255,strip:327,cat:'xr',src:url,thumb:url};
+  const im=new Image(); im.onload=()=>{IMG[id]=im; draw();}; im.src=url; return id;
+}
+function importXml(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length) throw new Error('XML 형식이 올바르지 않습니다');
+  const g=(e,t)=>{const n=e.getElementsByTagName(t)[0]; return n?n.textContent.trim():'';};
+  const items=[...doc.getElementsByTagName('SystemCompositionData')].map(e=>({model:(g(e,'ProductSerialNo').split('^')[0]||g(e,'UnitName')).trim(),col:+g(e,'Col')||0,row:+g(e,'Row')||0}));
+  if(!items.length) throw new Error('SystemCompositionData 가 없습니다 — ArrayOfSystemCompositionData.xml 을 선택하세요');
+  items.sort((a,b)=>a.col-b.col||a.row-b.row);
+  const ids=items.map(it=>MODEL_MAP[it.model.toUpperCase()]||phModule(it.model||'?'));
+  const votes={xr:0,uf:0}; ids.forEach(id=>{votes[(M[id].cat||'xr')]++;});
+  const want=votes.uf>votes.xr?'uf':'xr';
+  if(cat!==want) document.querySelector('.catbtn[data-cat="'+want+'"]').click();
+  line.length=0; ids.forEach(id=>line.push(id)); renderLine();
+  const miss=[...new Set(items.filter(it=>!MODEL_MAP[it.model.toUpperCase()]).map(it=>it.model))];
+  const rows=new Set(items.map(it=>it.row)).size;
+  return items.length+'대 불러옴 (Col 작은 쪽 = 왼쪽)'+(miss.length?' · 사진 없는 모델: '+miss.join(', ')+' (회색 상자)':'')+(rows>1?' · Row 가 여러 개라 한 줄로 합쳤습니다':'');
+}
+$('#xmlbtn').onclick=()=>$('#xmlfile').click();
+$('#xmlfile').onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+  try{ $('#xmlmsg').textContent=importXml(await f.text()); }catch(err){ $('#xmlmsg').textContent='불러오기 실패: '+err.message; }
+  e.target.value=''; };
+$('#flip').onclick=()=>{ line.reverse(); renderLine(); };
 // 프리셋은 좌→우 실제 배치 순서로 정의
 renderPalette(); renderLine();
 loadAll().then(()=>{ draw(); });
