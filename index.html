@@ -250,7 +250,7 @@ document.querySelectorAll('.catbtn').forEach(btn=>btn.onclick=()=>{ cat=btn.data
 // ── 장비 구성 XML(ArrayOfSystemCompositionData.xml) 불러오기 ──
 // 브라우저에서만 읽는다(전송·저장 없음). 모델명(ProductSerialNo 의 '^' 앞)과 Col 만 쓰고 시리얼·PS코드는 쓰지 않는다.
 // Col 이 작은 쪽을 왼쪽으로 가정한다(실제와 반대면 「좌우 반전」).
-const MODEL_MAP={'ST-40':'st4x','ST-41':'st4x','ST-4X':'st4x','BT-40':'bt40','BT-50':'bt50','CV-50':'cv50','CV-55':'cv55','CV-70':'cv70','GR-01':'gr01','SP-50':'sp50','TS-10':'ts10','TA-01':'ta01','TS-01':'ts01','UF-5000':'uf5000','UC-3500':'uc3500','UD-10':'ud10','U-WAM':'uwam'};
+const MODEL_MAP={'ST-40':'st4x','ST-41':'st4x','ST-4X':'st4x','BT-40':'bt40','BT-50':'bt50','CV-50':'cv50','CV-55':'cv55','CV-70':'cv70','GR-01':'gr01','SP-50':'sp50','CV-65':'sp50','TS-10':'ts10','TA-01':'ta01','TS-01':'ts01','UF-5000':'uf5000','UC-3500':'uc3500','UD-10':'ud10','U-WAM':'uwam'};
 function phModule(name){ // 사진이 아직 없는 모델: 회색 상자로 자리만 잡는다
   const id='ph:'+name; if(M[id]) return id;
   const c=document.createElement('canvas'); c.width=264; c.height=603; const x=c.getContext('2d');
